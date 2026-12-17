@@ -1,10 +1,11 @@
-<!doctype html><html lang=tr><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Yörünge · Kutu AR</title>
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KÖZ Kahve · Demleme rehberi</title>
 <style>
-*{box-sizing:border-box}body{background:#10131b;color:white;font:16px system-ui;margin:auto;max-width:780px;padding:5vh 18px}header,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}strong{letter-spacing:4px}small{color:#bcff72}main{position:relative;overflow:hidden;border-radius:22px;background:radial-gradient(ellipse at 50% 35%,#38465d,#1b2332 75%);height:55vh;margin:24px 0 16px;perspective:850px}#box{position:absolute;width:min(58vw,32vh);aspect-ratio:1;left:50%;top:58%;background:#eb7442;box-shadow:0 12px #a74323,0 32px 45px #0006;display:grid;place-items:center;border-radius:5px;transform:translate(-50%,-50%) rotateX(24deg) rotateZ(-12deg)}#box:after{content:'O R B I T    /    01';position:absolute;bottom:5%;font:bold 11px monospace;color:#401c12}#card{width:54%}video{width:100%;height:100%;object-fit:contain;background:black}#art{position:absolute;left:0;top:0;width:100px;height:100px;transform-origin:0 0;pointer-events:none}button{cursor:pointer;border:0;border-radius:30px;padding:13px 18px;background:#293244;color:white;font:bold 14px system-ui}#go{background:#bcff72;color:#131b0c}p{color:#c0cad9;line-height:1.55}#sheet{display:none}@media print{body>*{display:none!important}#sheet{display:block!important;width:55mm;margin:30mm auto}}
+*{box-sizing:border-box}body{background:#251410;color:#fff0d1;font:16px system-ui;margin:auto;max-width:620px;padding:2vh 14px}header,nav{display:flex;align-items:center;justify-content:space-between;gap:6px}strong{font:26px Georgia;letter-spacing:3px}small{color:#f2aa74;font-size:14px}main{position:relative;overflow:hidden;border-radius:46% 46% 12px 12px / 24% 24% 12px 12px;background:radial-gradient(ellipse,#89482d,#452117 70%);height:clamp(250px,48svh,510px);margin:14px 0 0;border:1px solid #bc754b}main.live,main.card{border-radius:14px}#box{position:absolute;width:min(80%,37svh);aspect-ratio:1;left:50%;top:50%;place-items:center;transform:translate(-50%,-50%)}#card{width:95%}video{width:100%;height:100%;object-fit:contain;background:#150e0b}#art{position:absolute;left:0;top:0;width:100px;height:100px;transform-origin:0 0;pointer-events:none}button{cursor:pointer;border:1px solid #985f40;border-radius:32px;padding:13px 5px;background:transparent;color:#ffe5c4;font:600 14px system-ui;flex:1}#go{background:#ffc08a;color:#32170f;flex:1.4}p{line-height:1.45;text-align:center;font-size:14px;color:#e4bfa6}#sheet{display:none}section{text-align:center;min-height:138px;padding:16px 0}#label{font:bold 13px system-ui;color:#efa272;letter-spacing:2px}#guide{font:clamp(18px,4.9vw,22px)/1.28 Georgia;max-width:410px;margin:8px auto}aside{height:2px;background:#69402f}#bar{background:#ffb171;height:100%;transform-origin:left} @media print{body>*{display:none!important}#sheet{display:block!important;width:30mm;margin:30mm auto}}
 </style>
-<header><strong>YÖRÜNGE</strong><small id="statusText">ÖN İZLEME</small></header>
+<header><strong>KÖZ</strong><small id="statusText"></small></header>
 <main id="stage"><video muted playsinline hidden></video><div id="box"><canvas id="card"></canvas></div><canvas id="art" width="800" height="800"></canvas></main>
-<nav><button id="go">Kamerayı aç</button><button id="show">QR kartı</button><button id="printBtn">Kartı yazdır</button></nav>
+<aside><div id="bar"></div></aside><section><div id="label"></div><div id="guide"></div></section>
+<nav><button id="go">Kamerayı aç</button><button id="show">QR kartı</button><button id="printBtn">Yazdır</button></nav>
 <p id="note"></p><img id="sheet">
 <script>
 //---------------------------------------------------------------------
@@ -12407,19 +12408,20 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 /******/ ])["default"];
 });
 const video=document.querySelector('video'),ctx=art.getContext('2d'),scan=document.createElement('canvas'),read=scan.getContext('2d',{willReadFrequently:true})
-const online=location.protocol==='https:',payload=online?location.href.split('#')[0]:'YORUNGE-01'
+const online=location.protocol==='https:',payload='https://mustafa85yks-arch.github.io/yorunge-ar/'
 const qr=qrcode(0,'M');qr.addData(payload);qr.make()
 const n=qr.getModuleCount(),w=n+8,c=card.getContext('2d')
 card.width=card.height=w*16;c.fillStyle='white';c.fillRect(0,0,w*16,w*16);c.fillStyle='black'
 for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(qr.isDark(i,j))c.fillRect((j+4)*16,(i+4)*16,16,16)
 sheet.src=card.toDataURL()
-let mode='demo',last=-1000,seen=-1000,points
+let startTime=null,mode='demo',last=-1000,seen=-1000,points
 function reset(m){
  video.srcObject?.getTracks().forEach(t=>t.stop());video.srcObject=null;mode=m;points=null;seen=-1000
- video.hidden=m!='live';box.hidden=false;box.style.display=m=='live'?'none':'grid';art.hidden=m!='demo'
+ video.hidden=m!='live';box.hidden=false;stage.className=m;startTime=null;box.style.display=m=='card'?'grid':'none';art.hidden=m!='demo'
  go.textContent=m=='live'?'Ön izleme':'Kamerayı aç';show.textContent=m=='card'?'Ön izleme':'QR kartı'
  statusText.textContent=m=='demo'?'ÖN İZLEME':m=='card'?'TEST KARTI':'QR ARANIYOR'
- note.textContent=m=='live'?'QR kartını kameraya göster. Dört köşe de kadrajda kalsın.':online?'QR kartını yazdırıp kutuya yapıştır. Telefonla okut, ardından kamerayı aç.':'Kartı yazdırıp kutuya yapıştır veya ikinci bir ekranda göster. Kamerayı açıp karta tut. Bu yerel QR yalnızca takip için kullanılır.'
+ note.textContent=m=='live'?'Kodu kadrajda tutun. Görüntüler telefonunuzda işlenir.':m=='card'?'Telefonunuzla kodu okutun, kamerayı açıp tekrar bu koda tutun.':'Kamerayı açıp kutunun arkasındaki QR koda tutun.'
+
 }
 reset('demo')
 show.onclick=()=>reset(mode=='card'?'demo':'card')
@@ -12449,25 +12451,74 @@ function track(t){
  let a=u-x+g*u,b=v-y+g*v,c=l-x+h*l,d=m-y+h*m
  art.style.transform='matrix3d('+[a*.03,b*.03,0,g*.03,c*.03,d*.03,0,h*.03,0,0,1,0,x-a-c,y-b-d,0,1-g-h]+')'
 }
-function frame(t){
+const z=ctx,pi=Math.PI,clamp=x=>Math.min(1,Math.max(0,x))
+function oval(x,y,a,b,color){z.beginPath();z.ellipse(x,y,a,b,0,0,2*pi);z.fillStyle=color;z.fill()}
+function paint(path,color,width=0){
+ let p=new Path2D(path)
+ if(width){z.strokeStyle=color;z.lineWidth=width;z.stroke(p)}
+ else{z.fillStyle=color;z.fill(p)}
+}
+function blend(a,b,...colors){let g=z.createLinearGradient(a,0,b,0);colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));return g}
+function bean(x,y,r,angle){
+ z.save();z.translate(x,y);z.rotate(angle);z.scale(r,r)
+ oval(0,0,23,36,blend(-23,23,'#522215','#c47840','#85401e','#522614','#2d130e'))
+ paint('M-5 -35 C22 -7 -23 7 5 35 C-12 3 24 -8 -5 -35','#29120a')
+ paint('M-4 -33 Q11 -20 1 -2','#eda262',1.7)
+ paint('M-16 12 Q-21 -7 -12 -19','#e6a570',2)
+ z.restore()
+}
+function draw(t){
+ z.clearRect(0,0,800,800);z.save();z.translate(400,400)
+ let f=clamp((t-.65)/1.15),k=1-(1-f)**3
+ z.lineCap='round'
+ for(let i=0;i<60;i++){
+  let a=i*pi/30,d=291+10*Math.sin(t*2+i)
+  z.save();z.rotate(a);z.globalAlpha=.44*k;paint('M0 '+d+'v'+(i%5?9:29),'#ffcb83',2);z.restore()
+ }
+ for(let i=0;i<12;i++){
+  let p=clamp((t-i*.076)/1.85)
+  if(p>0&&p<1)bean((i%2?1:-1)*(55+i*22)*p,188-720*p+310*p*p,Math.sin(pi*p)*1.6,i+p*4)
+ }
+ z.globalAlpha=k;z.translate(0,110*(1-k)+5*Math.sin(2*t));z.scale(.01+k,.01+k)
+ const gold=blend(-200,200,'#8a4723','#fff2a4','#cd7b38','#ffe8a5','#98502a'),china=blend(-180,180,'#a16a4b','#fff4db','#fff9e9','#efdbbc','#bc8562')
+ oval(0,206,278,72,'#210c0880');oval(0,188,278,78,gold);oval(0,183,277,76,china)
+ oval(0,182,258,66,gold);oval(0,182,253,63,china);oval(0,179,193,48,'#86513260')
+ let handle='M155 -47 C300 -127 288 69 154 91'
+ paint(handle,'#8d4c28',39);paint(handle,china,32);paint(handle,'#fff2ce',5)
+ oval(0,169,108,32,gold);oval(0,162,109,31,china)
+ paint('M-185 -96 Q-181 161 -96 166 Q0 203 96 166 Q181 161 185 -96Z',china)
+ for(let [y,r] of [[-78,184],[-64,183],[124,141]])paint('M'+(-r)+' '+y+' q'+r+' '+(y>0?67:96)+' '+2*r+' 0',gold,y==-78?8:3)
+ oval(0,-96,186,57,gold);oval(0,-96,180,52,'#ffefd4');oval(0,-91,173,45,'#c5844c')
+ oval(0,-89,163,39,'#71371e');oval(0,-88,151,34,'#472010')
+ for(let i=0;i<380;i++){
+  let a=i*2.4,b=.77+.21*Math.sin(i*27)
+  oval(167*b*Math.cos(a),-90+41*b*Math.sin(a),1+i%5,1+i%3,i%4?'#e8ad6377':'#431707aa')
+ }
+ z.textAlign='center';z.fillStyle='#492418';z.font='bold 76px Georgia';z.fillText('KÖZ',0,75)
+ z.font='bold 16px sans-serif';z.fillText('K  A  H  V  E',0,108)
+ bean(-189,194,.84,-1.13);bean(-143,210,.72,.8)
+ for(let i=0;i<4;i++){
+  let p=(t*.42+i*.25)%1,x=34*(i-1.5),y=-88-p*153
+  z.globalAlpha=k*Math.sin(p*pi)*.58
+  paint('M'+x+' '+y+' c'+(60*Math.sin(t*2+i))+' -45 -52 -64 12 -125','#fff5da',5+7*p)
+ }
+ z.restore()
+}
+const steps=[['TÜRK KAHVESİ','Demleme rehberi'],['01  /  03     ÖLÇÜ','Cezveye 1 fincan soğuk su ve 1 tatlı kaşığı (7 g) kahve koyun.'],['02  /  03     PİŞİRME','Kısık ateşte bir iki kez karıştırarak ısıtın.'],['03  /  03     SERVİS','Köpük yükselince ocaktan alın ve kahveyi fincana paylaştırın.'],['KÖZ KAHVE','Afiyet olsun.']]
+function frame(time){
  requestAnimationFrame(frame)
- if(mode=='card')return
- if(mode=='live')track(t)
- else{
- let size=box.clientWidth*.54*n/w*3
- art.style.transform='translate('+stage.clientWidth/2+'px,'+stage.clientHeight*.58+'px) rotateX(24deg) rotateZ(-12deg) scale('+size/100+') translate(-50%,-50%)'
+ if(mode=='live')track(time)
+ if(mode=='demo'){
+ let size=Math.min(stage.clientWidth,stage.clientHeight)*1.03
+ art.style.transform='translate('+stage.clientWidth/2+'px,'+stage.clientHeight/2+'px) scale('+size/100+') translate(-50%,-50%)'
  }
- if(art.hidden)return
- t/=1000;let z=ctx;z.clearRect(0,0,800,800);z.save();z.translate(400,374+24*Math.sin(t*2));z.rotate(-.38)
- function arc(x,y,r,color){z.fillStyle=color;z.beginPath();z.arc(x,y,r,0,7);z.fill()}
- for(let i=1;i<=34;i++){let a=i*2.4+t*.15,r=220+i%9*14;arc(Math.cos(a)*r,Math.sin(a)*r,2+2*Math.sin(t*3+i),'#fff')}
- function orbit(front){
- z.beginPath();z.ellipse(0,0,281,89,0,front?0:Math.PI,front?Math.PI:2*Math.PI);z.strokeStyle='#ceff78';z.lineWidth=12;z.stroke()
- if((Math.sin(t*2)>0)==front)arc(281*Math.cos(t*2),89*Math.sin(t*2),25,'white')
- }
- orbit(false)
- let grad=z.createRadialGradient(-70,-85,3,0,0,164);['#fffaff','#81edff','#6551ff','#180e50'].forEach((v,i)=>grad.addColorStop(i/3,v))
- z.shadowColor='#705aff';z.shadowBlur=48;arc(0,0,160,grad);z.shadowBlur=0;orbit(true);z.restore()
+ if(art.hidden&&time-seen>1800)startTime=null
+ if(!art.hidden&&startTime===null)startTime=time
+ let t=startTime===null?0:((time-startTime)/1000)%22
+ let [a,b]=mode=='card'?['KÖZ KAHVE','Demleme rehberi için okutun.']:art.hidden?['KAMERA','QR kodun dört köşesini kadraja alın.']:steps[t<2.5?0:t<8?1:t<13?2:t<18.5?3:4]
+ if(guide.textContent!==b){label.textContent=a;guide.textContent=b}
+ bar.style.transform='scaleX('+t/22+')'
+ if(!art.hidden)draw(t)
 }
 requestAnimationFrame(frame)
 </script><!-- jsQR
